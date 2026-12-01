@@ -1,0 +1,151 @@
+@using Vehiculo3capasBM.Models
+@model Mantenimiento
+@{
+    ViewData["Title"] = "Mantenimientos";
+    Layout = null;
+    var lista = ViewBag.Lista as List<Mantenimiento> ?? [];
+    var vehiculos = ViewBag.Vehiculos as List<Vehiculo> ?? [];
+    var tipos = ViewBag.Tipos as List<TipoMantenimiento> ?? [];
+    bool editando = Model.Id > 0;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Taller mecánico</title>
+    <link rel="stylesheet" href="~/css/styles.css" />
+</head>
+<body>
+    <header>
+        <h1>Taller mecánico - Mantenimientos</h1>
+        <nav><a class="boton boton-secundario" href="@Url.Action("Index", "Vehiculo")">Administrar vehículos</a></nav>
+    </header>
+    <main>
+        <section class="tarjeta">
+            <h2>@(editando ? "Editar mantenimiento" : "Registrar mantenimiento")</h2>
+            <p>Registra el servicio, fecha, kilometraje, estado y observaciones del vehículo.</p>
+
+            @if (TempData["Mensaje"] is string mensaje)
+            {
+                <div class="mensaje" role="status">@mensaje</div>
+            }
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="errores" role="alert">@Html.ValidationSummary(false)</div>
+            }
+
+            @if (vehiculos.Count == 0 || tipos.Count == 0)
+            {
+                <div class="errores" role="alert">
+                    Para registrar un mantenimiento se necesita al menos un vehículo y un tipo de mantenimiento. Revisa el script SQL y vuelve a cargar la página.
+                </div>
+            }
+
+            <form method="post" action="@Url.Action("Guardar", "Mantenimiento")">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@Model.Id" />
+                <div class="campos">
+                    <div>
+                        <label for="IdVehiculo">Vehículo</label>
+                        <select id="IdVehiculo" name="IdVehiculo" required>
+                            <option value="">Selecciona la placa</option>
+                            @foreach (var vehiculo in vehiculos)
+                            {
+                                <option value="@vehiculo.Id" selected="@(Model.IdVehiculo == vehiculo.Id ? "selected" : null)">
+                                    @vehiculo.Placa - @vehiculo.Make @vehiculo.Model
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label for="IdTipoMantenimiento">Tipo de servicio</label>
+                        <select id="IdTipoMantenimiento" name="IdTipoMantenimiento" required>
+                            <option value="">Selecciona el servicio</option>
+                            @foreach (var tipo in tipos)
+                            {
+                                <option value="@tipo.Id" selected="@(Model.IdTipoMantenimiento == tipo.Id ? "selected" : null)">
+                                    @tipo.Nombre
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label for="Fecha">Fecha</label>
+                        <input id="Fecha" name="Fecha" type="date" value="@Model.Fecha?.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div>
+                        <label for="Hora">Hora</label>
+                        <input id="Hora" name="Hora" type="time" value="@Model.Hora?.ToString(@"hh\:mm")" required />
+                    </div>
+                    <div>
+                        <label for="Kilometraje">Kilometraje</label>
+                        <input id="Kilometraje" name="Kilometraje" type="number" min="0" step="1" value="@Model.Kilometraje" required />
+                    </div>
+                    <div class="campo-completo">
+                        <span class="etiqueta">Estado</span>
+                        <div class="opciones-radio">
+                            @foreach (var estado in Mantenimiento.Estados)
+                            {
+                                <label><input type="radio" name="Estado" value="@estado" checked="@(Model.Estado == estado ? "checked" : null)" required /> @estado</label>
+                            }
+                        </div>
+                    </div>
+                    <div class="campo-completo">
+                        <label for="Observaciones">Observaciones</label>
+                        <textarea id="Observaciones" name="Observaciones" rows="3" maxlength="500">@Model.Observaciones</textarea>
+                    </div>
+                </div>
+                <div class="acciones">
+                    <button type="submit" disabled="@(vehiculos.Count == 0 || tipos.Count == 0)">@(editando ? "Guardar cambios" : "Registrar mantenimiento")</button>
+                    @if (editando)
+                    {
+                        <a class="boton boton-secundario" href="@Url.Action("Index", "Mantenimiento")">Cancelar</a>
+                    }
+                </div>
+            </form>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Mantenimientos registrados (@lista.Count)</h2>
+            <div class="tabla">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Vehículo</th><th>Servicio</th><th>Fecha</th><th>Hora</th>
+                            <th>Kilometraje</th><th>Estado</th><th>Observaciones</th><th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var mantenimiento in lista)
+                    {
+                        <tr>
+                            <td>@mantenimiento.PlacaVehiculo</td>
+                            <td>@mantenimiento.TipoNombre</td>
+                            <td>@mantenimiento.Fecha?.ToString("yyyy-MM-dd")</td>
+                            <td>@mantenimiento.Hora?.ToString(@"hh\:mm")</td>
+                            <td>@mantenimiento.Kilometraje</td>
+                            <td><span class="estado estado-@mantenimiento.Estado?.ToLowerInvariant().Replace(" ", "-")">@mantenimiento.Estado</span></td>
+                            <td>@(string.IsNullOrWhiteSpace(mantenimiento.Observaciones) ? "—" : mantenimiento.Observaciones)</td>
+                            <td class="acciones-tabla">
+                                <a class="boton editar" href="@Url.Action("Index", "Mantenimiento", new { idEditar = mantenimiento.Id })">Editar</a>
+                                <form method="post" action="@Url.Action("Eliminar", "Mantenimiento")" onsubmit="return confirm('¿Confirmas eliminar este mantenimiento?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@mantenimiento.Id" />
+                                    <button class="eliminar" type="submit">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (lista.Count == 0)
+                    {
+                        <tr><td colspan="8" class="vacio">Todavía no hay mantenimientos registrados.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <footer>Gestión de mantenimiento automotriz</footer>
+</body>
+</html>

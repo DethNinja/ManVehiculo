@@ -1,0 +1,134 @@
+﻿
+@using Vehiculo3capasBM.Models
+@model Vehiculo3capasBM.Models.Vehiculo
+@{
+    ViewData["Title"] = "sistema 3 capas .NET";
+    Layout = null;
+    var lista = ViewBag.lista as List<Vehiculo> ?? new List<Vehiculo>();
+    bool editando = Model.Id > 0;
+}
+
+<!DOCTYPE HTML>
+<html lang ="es">
+    <head>
+        <meta charset ="utf-8" />
+        <meta name="viewport" content="width = device-width, initial-scale = 1.0" />
+        <title>
+            Taller Mecanico
+        </title>
+        <link rel="stylesheet" href="~/css/styles.css"/>
+
+    </head>
+    <body>
+            <header>
+                <h1>Taller Mecanico - Registro de vehiculos</h1>
+        <nav><a class="boton boton-secundario" href="@Url.Action("Index", "Mantenimiento")">Administrar mantenimientos</a></nav>
+            </header>
+        <main>
+            <section class="tarjeta">
+                <h2>@(editando ? "Editar Vehiculo" : "Registrar Vehiculo")</h2>
+                <p>
+                    <small> Arquitectura de 3 capas usando .NET CORE</small>
+                </p>
+                @if (TempData["mensaje"] is string mensaje)
+                    {
+                        <div class="mensaje">
+                            @mensaje
+                        </div>
+                    }
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="errores">
+                        @Html.ValidationSummary(false)
+                    </div>
+                }
+                    <form method="post" action="@Url.Action("Guardar", "Vehiculo")">
+
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Id" value="@Model.Id"/>
+                        <div class="campos">
+                            <div>
+                                <label for="placa">Placa</label>
+                                <input id="placa" name="placa" value="@Model.Placa" placeholder="ABC-1234" required minlength="7" maxlength="8" />
+                            </div>
+                            <div>
+                                <label for="marca">Marca</label>
+                                <input id="marca" name="make" value="@Model.Make" placeholder="Porsche" required maxlength="20" />
+                            </div>
+                            <div>
+                                <label for="modelo">Modelo</label>
+                                <input id="modelo" name="model" value="@Model.Model" placeholder="911" required maxlength="20" />
+                            </div>
+                            <div>
+                                <label for="year">Temporada</label>
+                                <input id="year" name="yr" value="@Model.Yr" placeholder="2024" type="number" min="1900" required />
+                            </div>
+                            <div>
+                                <label for="kilo">Kilometraje</label>
+                                <input id="kilo" name="km" value="@Model.Km" placeholder="123456" type="number" min="0" max="999999" />
+                            </div>
+                        </div>
+                        <div class="acciones">
+                            <button type="submit">@(editando ? "Guardar Cambios" : "Registrar Vehiculo")</button>
+                            @if (editando)
+                                {
+                                    <a class="boton" href="@Url.Action("Index","Vehiculo")"> Cancelar</a>
+                                }
+                            </div>
+                    </form>
+                    
+            </section>
+            <section class="tarjeta">
+                <h2>Vehiculos Registrados (@lista.Count)</h2>
+                <div class="tabla">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Placa</th>
+                                <th>Marca</th>
+                                <th>Modelo</th>
+                                <th>Temporada</th>
+                                <th>Kilometraje</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                                    @foreach (var v in lista)
+                                {
+                                    <tr>
+                                        <td>@v.Id</td>
+                                        <td>@v.Placa</td>
+                                        <td>@v.Make</td>
+                                        <td>@v.Model</td>
+                                        <td>@v.Yr</td>
+                                        <td>@v.Km</td>
+                                        <td>
+                                            <a class="boton editar" href="@Url.Action("Index", "Vehiculo", new{idEditar = v.Id})"> Editar</a>
+                                            <form class="enlinea" method="post" action="@Url.Action("Eliminar", "Vehiculo")" onsubmit="return confirm('Desea eliminar el vehiculo??')">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@v.Id"/>
+                                                <button class="eliminar" type="submit">Eliminar</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                                @if(lista.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="7">
+                                            Todavia no hay vehiculos registrados
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+        <footer>
+            DethNinja Software LLC 2026
+        </footer>
+    </body>
+    
+</html>
